@@ -1,101 +1,144 @@
 @extends('layouts.app')
 
-@section('title', 'Instalasi Hidroponik — HANJANI')
+@section('title', 'Dashboard — HANJANI Hydroponics')
 
 @section('content')
+<div class="grid-4">
+    <div class="card">
+        <div>Total Instalasi</div>
+        <div class="stat-value">{{ $stats['total_installations'] }}</div>
+    </div>
+    <div class="card">
+        <div>Populasi Tanaman Aktif</div>
+        <div class="stat-value">{{ number_format($stats['total_plants']) }}</div>
+    </div>
+    <div class="card">
+        <div>Total Stok AB Mix</div>
+        <div class="stat-value">{{ number_format((float) $stats['total_nutrient_ml'], 0) }} ml</div>
+    </div>
+    <div class="card">
+        <div>Total Panen Tercatat</div>
+        <div class="stat-value">{{ number_format((float) $stats['total_harvest_kg'], 2) }} kg</div>
+    </div>
+</div>
+
 <div class="card">
-    <h2>Pencarian &amp; Filter Instalasi Hidroponik</h2>
-    <form method="GET" action="{{ route('installations.index') }}" class="inline-form">
-        <input type="text" name="q" placeholder="Cari kode / nama / zona..." value="{{ $filters['q'] }}">
-        <select name="system_type">
-            <option value="">Semua Sistem</option>
-            <option value="NFT" {{ $filters['system_type'] === 'NFT' ? 'selected' : '' }}>NFT</option>
-            <option value="Dutch Bucket" {{ $filters['system_type'] === 'Dutch Bucket' ? 'selected' : '' }}>Dutch Bucket</option>
-        </select>
-        <button type="submit" class="btn">Filter</button>
-        <a href="{{ route('installations.index') }}" class="btn btn-secondary">Reset</a>
+    <h2>Kalkulator Dosis Nutrisi AB Mix &amp; Estimasi Produksi (Domain PBO)</h2>
+    <form method="GET" action="{{ route('dashboard') }}" class="grid-4" style="align-items: end;">
+        <div>
+            <label>Pilih Instalasi</label>
+            <select name="sim_installation_id">
+                @foreach ($installations as $inst)
+                    <option value="{{ $inst->id }}" {{ request('sim_installation_id') == $inst->id ? 'selected' : '' }}>
+                        {{ $inst->code }} — {{ $inst->name }} ({{ $inst->system_type }})
+                    </option>
+                @endforeach
+            </select>
+        </div>
+        <div>
+            <label>Pilih Nutrisi AB Mix</label>
+            <select name="sim_nutrient_id">
+                @foreach ($nutrients as $nut)
+                    <option value="{{ $nut->id }}" {{ request('sim_nutrient_id') == $nut->id ? 'selected' : '' }}>
+                        {{ $nut->code }} — {{ $nut->name }} ({{ $nut->stock_ml }} ml)
+                    </option>
+                @endforeach
+            </select>
+        </div>
+        <div>
+            <label>Target PPM</label>
+            <input type="number" step="10" name="target_ppm" value="{{ request('target_ppm', 850) }}">
+        </div>
+        <div>
+            <button type="submit" class="btn">Hitung Simulasi</button>
+        </div>
     </form>
+
+    @if ($simulationResult)
+        @if ($simulationResult['ok'])
+            <div class="alert-success" style="margin-top: 10px;">
+                <strong>{{ $simulationResult['data']['system'] }}</strong> ({{ $simulationResult['data']['type'] }}) —
+                Rekomendasi AB Mix: <strong>{{ $simulationResult['data']['recommended_ml'] }} ml</strong> |
+                Estimasi Panen Harian: <strong>{{ $simulationResult['data']['estimated_daily_yield_kg'] }} kg/hari</strong> |
+                Sisa Stok Setelah Dosis: <strong>{{ $simulationResult['data']['remaining_stock_ml'] }} ml</strong>
+            </div>
+        @else
+            <div class="alert-error" style="margin-top: 10px;">{{ $simulationResult['message'] }}</div>
+        @endif
+    @endif
+
+    <table>
+        <thead>
+            <tr>
+                <th>Sistem</th>
+                <th>Tipe</th>
+                <th>Rekomendasi AB Mix</th>
+                <th>Estimasi Hasil / Hari</th>
+            </tr>
+        </thead>
+        <tbody>
+            @foreach ($domainCards as $card)
+                <tr>
+                    <td>{{ $card['summary'] }}</td>
+                    <td><span class="badge">{{ $card['type'] }}</span></td>
+                    <td>{{ $card['recommended_ml'] }} ml</td>
+                    <td>{{ $card['estimated_yield_kg'] }} kg</td>
+                </tr>
+            @endforeach
+        </tbody>
+    </table>
 </div>
 
 <div class="grid-2">
     <div class="card">
-        <h3>Tambah Instalasi Baru</h3>
-        <form action="{{ route('installations.store') }}" method="POST">
-            @csrf
-            <label>Kode Instalasi</label>
-            <input type="text" name="code" placeholder="HG-NFT-02" required>
-
-            <label>Nama Instalasi</label>
-            <input type="text" name="name" placeholder="Meja NFT Pakcoy" required>
-
-            <label>Tipe Sistem</label>
-            <select name="system_type" required>
-                <option value="NFT">NFT</option>
-                <option value="Dutch Bucket">Dutch Bucket</option>
-            </select>
-
-            <label>Zona Greenhouse</label>
-            <input type="text" name="zone" value="Greenhouse Utama" required>
-
-            <label>Kapasitas Lubang Tanam</label>
-            <input type="number" name="plant_capacity" value="150" min="1" required>
-
-            <label>Tanaman Aktif</label>
-            <input type="number" name="active_plants" value="120" min="0" required>
-
-            <label>Volume Tangki (Liter)</label>
-            <input type="number" name="tank_volume_liters" value="250" min="10" required>
-
-            <label>Status</label>
-            <input type="text" name="status" value="Aktif" required>
-
-            <button type="submit" class="btn">Simpan Instalasi</button>
-        </form>
-    </div>
-
-    <div class="card">
-        <h3>Daftar Instalasi Terdaftar</h3>
+        <h3>Log Sensor pH &amp; PPM Terbaru</h3>
         <table>
             <thead>
                 <tr>
-                    <th>Kode &amp; Nama</th>
-                    <th>Sistem</th>
-                    <th>Populasi / Tangki</th>
-                    <th>Aksi</th>
+                    <th>Instalasi</th>
+                    <th>pH</th>
+                    <th>PPM</th>
+                    <th>Status</th>
                 </tr>
             </thead>
             <tbody>
-                @forelse ($installations as $inst)
+                @forelse ($recentSensors as $log)
                     <tr>
+                        <td>{{ $log->installation->code ?? '-' }}</td>
+                        <td>{{ $log->ph_value }}</td>
+                        <td>{{ $log->ppm_value }}</td>
                         <td>
-                            <strong>{{ $inst->code }}</strong><br>
-                            {{ $inst->name }} ({{ $inst->zone }})
-                        </td>
-                        <td><span class="badge">{{ $inst->system_type }}</span></td>
-                        <td>{{ $inst->active_plants }}/{{ $inst->plant_capacity }} • {{ $inst->tank_volume_liters }}L</td>
-                        <td>
-                            <form action="{{ route('installations.update', $inst) }}" method="POST" class="inline-form" style="margin-bottom:6px;">
-                                @csrf
-                                @method('PUT')
-                                <input type="hidden" name="code" value="{{ $inst->code }}">
-                                <input type="hidden" name="name" value="{{ $inst->name }}">
-                                <input type="hidden" name="system_type" value="{{ $inst->system_type }}">
-                                <input type="hidden" name="zone" value="{{ $inst->zone }}">
-                                <input type="hidden" name="plant_capacity" value="{{ $inst->plant_capacity }}">
-                                <input type="number" name="active_plants" value="{{ $inst->active_plants }}" min="0" style="width:72px;">
-                                <input type="hidden" name="tank_volume_liters" value="{{ $inst->tank_volume_liters }}">
-                                <input type="hidden" name="status" value="{{ $inst->status }}">
-                                <button type="submit" class="btn">Update</button>
-                            </form>
-                            <form action="{{ route('installations.destroy', $inst) }}" method="POST" class="inline-form">
-                                @csrf
-                                @method('DELETE')
-                                <button type="submit" class="btn btn-danger">Hapus</button>
-                            </form>
+                            <span class="badge {{ $log->status !== 'Optimal' ? 'badge-warn' : '' }}">{{ $log->status }}</span>
                         </td>
                     </tr>
                 @empty
-                    <tr><td colspan="4">Tidak ada data instalasi.</td></tr>
+                    <tr><td colspan="4">Belum ada log sensor.</td></tr>
+                @endforelse
+            </tbody>
+        </table>
+    </div>
+
+    <div class="card">
+        <h3>Jadwal Semai &amp; Panen Terbaru</h3>
+        <table>
+            <thead>
+                <tr>
+                    <th>Batch</th>
+                    <th>Tanaman</th>
+                    <th>Semai</th>
+                    <th>Estimasi Panen</th>
+                </tr>
+            </thead>
+            <tbody>
+                @forelse ($batches as $batch)
+                    <tr>
+                        <td>{{ $batch->batch_code }}</td>
+                        <td>{{ $batch->crop_name }} ({{ $batch->plant_count }})</td>
+                        <td>{{ $batch->seeding_date->format('Y-m-d') }}</td>
+                        <td>{{ $batch->expected_harvest_date->format('Y-m-d') }}</td>
+                    </tr>
+                @empty
+                    <tr><td colspan="4">Belum ada batch tanaman.</td></tr>
                 @endforelse
             </tbody>
         </table>
