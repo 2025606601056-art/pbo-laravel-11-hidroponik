@@ -14,9 +14,18 @@
             "Database\\Seeders\\": "database/seeders/"
         }
     },
+    "autoload-dev": {
+        "psr-4": {
+            "Tests\\": "tests/"
+        }
+    },
     "config": {
         "audit": {
             "block-insecure": false
         }
+    },
+    "require-dev": {
+        "nunomaduro/collision": "7.0",
+        "phpunit/phpunit": "10.0"
     }
 }
