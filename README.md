@@ -40,12 +40,21 @@ LINK YOUTUBE:
 14. **Kesiapan Perubahan Kebutuhan (Live Challenge)**: Struktur kode yang modular memudahkan penambahan *child class*, perubahan kalkulasi, penanganan *custom exception*, atau pemindahan logika ke *Service* lalu di-*push* ke GitHub.
 
 ## Panduan Instalasi & Konfigurasi Database dari Awal
-1. *Clone* repositori:
-   ```bash
-   git clone [https://github.com/2025606601056-art/pbo-laravel-11-hidroponik.git](https://github.com/2025606601056-art/pbo-laravel-11-hidroponik.git)
+1. Clone repositori dan masuk ke folder proyek:
+   git clone https://github.com/2025606601056-art/pbo-laravel-11-hidroponik.git
    cd pbo-laravel-11-hidroponik
+2. Pasang dependensi PHP menggunakan Composer:
+   composer install
+3. Salin file .env.example menjadi .env dan buat application key:
+   cp .env.example .env
+   php artisan key:generate
+4. Buat database MySQL (misalnya melalui phpMyAdmin / XAMPP), lalu sesuaikan pengaturan DB_CONNECTION=mysql, DB_DATABASE, DB_USERNAME, dan DB_PASSWORD pada file .env.
+5. Jalankan migrasi basis data, pengujian otomatis, dan server lokal Laravel:
+   php artisan migrate
+   php artisan test
+   php artisan serve
 
-   ## Deskripsi Isi Website & Dokumentasi Tangkapan Layar
+## Deskripsi Isi Website & Dokumentasi Tangkapan Layar
 
 ### 1. Pengujian Otomatis (`php artisan test`)
 Sebelum masuk ke alur penggunaan halaman aplikasi, pengujian otomatis dijalankan melalui perintah `php artisan test` di terminal untuk memastikan logika domain PBO (perhitungan dosis polimorfik, estimasi hasil, validasi rentang sensor, dan *exception* ketika stok nutrisi tidak mencukupi) serta respons halaman utama berjalan dengan baik dan berstatus **PASS**.
