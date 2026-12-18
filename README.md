@@ -14,7 +14,7 @@
 
 LINK GITHUB: https://github.com/2025606601056-art/pbo-laravel-11-hidroponik
 
-LINK YOUTUBE: 
+LINK YOUTUBE: https://youtu.be/e-hVgQUxQio
 
 ## Teknologi yang Digunakan
 - **Bahasa Pemrograman:** PHP 8.2
